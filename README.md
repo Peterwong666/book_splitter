@@ -2,7 +2,7 @@
 This book chapter splitting tool splits long text (txt) files into individual txt files by chapter. It supports batch processing and various directory formats.  
 书籍章节分割工具 将长文本txt文件按章节分割成独立的txt文件 支持批量处理和多种目录格式
 
-# book2txt User Guide
+# User Guide
 
 Splits long text files (books) into individual txt files by chapter.
 
@@ -283,7 +283,7 @@ For any issues, please check the logs in the `logs/` directory, which contains d
 
 
 
-# book2txt 使用说明
+# 使用说明
 
 将长篇文本文件（书籍）按章节分割成独立的 txt 文件。
 
