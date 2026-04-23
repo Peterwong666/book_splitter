@@ -1,0 +1,41 @@
+# 默认配置 - 适用于一般中文书籍
+# 章节识别规则按优先级排序
+
+name: "默认配置"
+description: "适用于一般中文书籍，包括小说、散文等"
+
+# 章节标题匹配规则（按优先级排序）
+chapter_patterns:
+  # 第X章、第X节、第X篇
+  - name: "第X章"
+    pattern: '^\s*第\s*\d+\s*[章节篇]\s*'
+    priority: 1
+
+  # 数字.标题 或 数字．标题（全角/半角点号）
+  - name: "数字.标题"
+    pattern: '^\s*\d+[\.．]\s*'
+    priority: 2
+
+  # 前言、序言、后记、结束语等
+  - name: "特殊章节"
+    pattern: '^\s*(?:前言|序言|引言|后记|结束语|结语|目录)'
+    priority: 3
+    is_meta: true  # 标记为元数据章节，不计入正文章节序号
+
+# 目录检测设置
+toc_detection:
+  enabled: true
+  max_lines: 100  # 在前100行内查找目录
+
+# 格式异常检测
+format_check:
+  short_line_threshold: 30  # 少于30字符视为短行
+  short_line_ratio: 0.7     # 短行比例超过70%视为异常
+  max_consecutive_short: 3  # 最大连续短行数
+  empty_line_ratio: 0.5     # 空行比例超过50%视为异常
+
+# 输出设置
+output:
+  filename_max_length: 50   # 文件名最大长度
+  add_title_prefix: true    # 添加章节序号前缀
+  preserve_empty_lines: false  # 是否保留空行

@@ -1,0 +1,56 @@
+# 网络小说配置 - 针对网络文学常见的章节格式
+
+name: "网络小说"
+description: "适用于起点中文网、晋江文学城等网络小说的章节格式"
+
+chapter_patterns:
+  # 第X章 标题（最常见格式）
+  - name: "第X章"
+    pattern: '^\s*第\s*\d+\s*章\s*'
+    priority: 1
+
+  # 第X节
+  - name: "第X节"
+    pattern: '^\s*第\s*\d+\s*节\s*'
+    priority: 2
+
+  # 第X卷
+  - name: "第X卷"
+    pattern: '^\s*第\s*\d+\s*卷\s*'
+    priority: 3
+
+  # 卷X（不带"第"字）
+  - name: "卷X"
+    pattern: '^\s*卷\s*\d+\s*'
+    priority: 4
+
+  # 章X（不带"第"字）
+  - name: "章X"
+    pattern: '^\s*章\s*\d+\s*'
+    priority: 5
+
+  # 数字.标题（如 1. 新的开始）
+  - name: "数字.标题"
+    pattern: '^\s*\d+[\.．]\s*'
+    priority: 6
+
+  # 前言、序章、楔子、后记
+  - name: "特殊章节"
+    pattern: '^\s*(?:前言|序章|楔子|后记|尾声|番外)'
+    priority: 7
+    is_meta: true
+
+toc_detection:
+  enabled: true
+  max_lines: 50  # 网络小说目录通常在前50行
+
+format_check:
+  short_line_threshold: 25
+  short_line_ratio: 0.8
+  max_consecutive_short: 5
+  empty_line_ratio: 0.6
+
+output:
+  filename_max_length: 50
+  add_title_prefix: true
+  preserve_empty_lines: false

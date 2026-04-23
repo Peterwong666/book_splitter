@@ -1,0 +1,51 @@
+# 学术论文配置 - 针对学术论文和技术文档的章节格式
+
+name: "学术论文"
+description: "适用于学术论文、技术文档、研究报告等"
+
+chapter_patterns:
+  # 1. Introduction（数字 + 英文标题）
+  - name: "数字.英文"
+    pattern: '^\s*\d+[\.．]\s+[A-Z][a-zA-Z\s]+'
+    priority: 1
+
+  # 1.1 Subsection（数字.数字层级）
+  - name: "层级标题"
+    pattern: '^\s*\d+\.\d+(\.\d+)?\s+'
+    priority: 2
+
+  # Chapter 1
+  - name: "Chapter X"
+    pattern: '^\s*Chapter\s+\d+'
+    priority: 3
+
+  # Section 1
+  - name: "Section X"
+    pattern: '^\s*Section\s+\d+'
+    priority: 4
+
+  # Abstract, Introduction, Conclusion, References
+  - name: "标准章节"
+    pattern: '^\s*(?:Abstract|Introduction|Conclusion|References|Acknowledgments|Appendix)'
+    priority: 5
+    is_meta: true
+
+  # 一、（中文数字）
+  - name: "中文数字"
+    pattern: '^\s*[一二三四五六七八九十]+[、．.]\s*'
+    priority: 6
+
+toc_detection:
+  enabled: true
+  max_lines: 30  # 学术论文目录通常较短
+
+format_check:
+  short_line_threshold: 40
+  short_line_ratio: 0.6
+  max_consecutive_short: 2
+  empty_line_ratio: 0.4
+
+output:
+  filename_max_length: 50
+  add_title_prefix: true
+  preserve_empty_lines: false
