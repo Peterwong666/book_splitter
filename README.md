@@ -1,507 +1,249 @@
 # book_splitter
-This book chapter splitting tool splits long text (txt) files into individual txt files by chapter. It supports batch processing and various directory formats.  
-书籍章节分割工具 将长文本txt文件按章节分割成独立的txt文件 支持批量处理和多种目录格式
 
-# User Guide
+[![Python](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-Splits long text files (books) into individual txt files by chapter.
+> 把一个长篇 txt 按章节切成一个个独立文件，并生成校验报告。
+>
+> 面向批量场景：整个文件夹丢进去，逐本自动切分，异常自动报警。
 
-## Features
+**English version → [README_EN.md](./README_EN.md)**
 
-- Automatically identifies chapter titles and splits a book into multiple independent files.
+---
 
-- Supports batch processing of multiple files.
+## 目录
 
-- Intelligently detects directory structure to avoid duplicate splitting.
+- [一、它解决什么问题](#一它解决什么问题)
+- [二、安装](#二安装)
+- [三、快速开始](#三快速开始)
+- [四、命令行参数](#四命令行参数)
+- [五、三种预设配置](#五三种预设配置)
+- [六、处理流程](#六处理流程)
+- [七、输出产物](#七输出产物)
+- [八、自定义配置](#八自定义配置)
+- [九、常见问题](#九常见问题)
+- [十、已知限制](#十已知限制)
+- [十一、许可证](#十一许可证)
 
-- Automatically detects file format issues and provides warnings.
+---
 
-- Detailed log recording for easy problem location.
+## 一、它解决什么问题
 
-- Output file size verification to ensure correct splitting.
+做文本处理（TTS 配音、语料整理、逐章精读）时，往往需要把一整本几百万字的 txt 拆成单章文件。手工切分不现实，而通用的按字数切分又会切断章节。
 
-## Directory Structure
+本工具用**正则匹配章节标题**的方式定位切分点，并提供三套预设适配不同来源的文本。切分后会自动做**体积校验**——如果输出总量与原文件差异过大，或出现明显偏小/偏大的章节，会直接告警，避免「切完才发现错了」。
 
-```
-book2txt/
+设计取舍：不做格式转换、不做编码修复、不做 OCR。它假定输入是**编码正确、段落完整成行**的纯文本，把复杂度留给上游。这个前提不成立时，工具会明确告警而不是猜测。
 
-├── input/ # Places the txt files to be processed.
+---
 
-├── output/ # Outputs the split chapter files here.
+## 二、安装
 
-├── logs/ # Processing log files.
-
-├── configs/ # Preset configuration files.
-
-├── book_splitter.py # Main program.
-
-└── config.py # Configuration management module.
-
-```
-
-## Quick Start
-
-### 1. Preparing Files
-
-Place the txt files to be split into the `input` folder.
-
-### 2. Running the Program
+依赖只有 [PyYAML](https://pyyaml.org/) 一个，其余全部使用标准库。
 
 ```bash
+pip install pyyaml
+```
+
+或直接使用仓库内的依赖文件：
+
+```bash
+pip install -r requirements.txt
+```
+
+Python 3.7 及以上（代码使用 `dataclasses` 与类型注解）。
+
+---
+
+## 三、快速开始
+
+```bash
+# 1. 把待处理的 txt 放进 input/
+# 2. 跑起来
 python book_splitter.py
 
-```
-The program will automatically process all txt files in the `input` folder, and place the split chapters in the `output/filename/` directory.
-
-### 3. Viewing Results
-
-- The split files are located in the `output/filename/` directory.
-
-- Each chapter has its own file, format: `001_chapter title.txt`
-
-- Detailed processing logs are located in the `logs/` directory.
-
-## Command Line Arguments
-
-| Parameter | Description | Example |
-
-|------|------|------|
-
-| `-i, --input-dir` | Specifies the input folder | `python book_splitter.py -i ./books` |
-
-| `-o, --output-dir` | Specifies the output folder | `python book_splitter.py -o ./result` |
-
-| `-l, --log-dir` | Specifies the log folder | `python book_splitter.py -l ./logs` |
-
-| `-p, --preset` | Select the preset configuration | `python book_splitter.py -p novel` |
-
-| `--dry-run` | Preview mode, no actual writing to files | `python book_splitter.py --dry-run` |
-
-| `-f, --file` | Process only the specified file | `python book_splitter.py -f book.txt` |
-
-| `--no-pause` | Do not wait for key presses after processing | `python book_splitter.py --no-pause` |
-
-## Configure Presets
-
-Different book formats require different chapter recognition rules. Provides 3 presets:
-
-### default (Default Configuration)
-Suitable for general Chinese books
-
-- Matches: `Chapter 1`, `Section 2`, `1. Title`
-
-- Special chapters: `Foreword`, `Introduction`, `Epilogue`, etc.
-
-```bash python book_splitter.py -p default`
-
-```
-
-### novel (Online Novels)
-Suitable for Qidian.com, Jinjiang Literature City, and other formats
-
-- Matches: `Chapter 1`, `Section 2`, `Volume 3`, `Volume 1`, `Chapter 1`
-
-- Special chapters: `Foreword`, `Prologue`, `Prologue`, `Epilogue`, `Epilogue`, `Extra Chapters`
-
-```bash python book_splitter.py -p novel`
-
-```
-
-### academic (Academic Papers)
-Suitable for academic papers and technical documents
-
-- Matches: `1. Introduction`, `1.1 Method`, `Chapter 1`
-
-- Special Chapters: `Abstract`, `Introduction`, `Conclusion`, `References`
-
-- Chinese Numerals: `一、二、三`
-
-```bash
-python book_splitter.py -p academic
-
-```
-## Supported Chapter Formats
-
-The program can recognize the following common chapter title formats:
-
-```
-Chapter 1 Title
-Section 2 Title
-Part 3 Title
-1. Title
-1.1 Subheading
-Chapter 1
-Section 1 Preface Introduction Epilogue
-
-```
-## Preview Mode
-
-Preview the detected chapter structure before actual splitting:
-
-```bash
-python book_splitter.py --dry-run
-
-```
-Output Example:
-
-```
-[Preview Mode] Expected to generate 15 files:
-
-• 001_Preface.txt (approx. 1,234B, original file lines 1-50)
-
-• 002_Chapter 1 Title.txt (approx. 5,678B, original file lines 51-200)
-
-• 003_Chapter 2 Title.txt (approx. 4,567B, original file lines 201-350)
-
-...
-```
-
-## Frequently Asked Questions
-
-### 1. Formatting Error Warning
-
-If you see the following warning, it indicates a formatting problem with the file:
-
-```
-
-⚠️ Warning: The file may have a formatting problem! A large number of short lines were detected (82.4% of lines are less than 25 characters).
-
-This may be because every line in the text contains a hard return.
-
-```
-
-**Cause**: Paragraphs in the file are broken into many short lines by hard returns; each paragraph is not a single line.
-
-**Solution**: Re-obtain the correct txt file format, ensuring that each paragraph is a single line.
-
-### 2. No Chapters Found
-
-If you receive the message "Failed to recognize any chapters," possible reasons include:
-
-- The file encoding is not UTF-8 (you can save it as UTF-8 using Notepad).
-
-- The chapter title format is not in the supported list.
-
-- The file is text converted from a scanned image and does not have correct line breaks.
-
-### 3. Chapter Segmentation Error
-
-If you find the segmentation result is incorrect:
-
-- Check if the correct configuration preset (`-p` parameter) is selected.
-
-- View the log file for a detailed understanding of the recognition process.
-
-- Use `--dry-run` to preview the chapter structure.
-
-### 4. Output File Too Small or Too Large
-
-The program will automatically detect anomalies:
-
-- File too small (<50B): May only have a title and no content.
-
-- File too large (>3 times the average): May have multiple chapters merged.
-
-If you encounter these warnings, please check if the chapter recognition is correct.
-
-## Log Files
-
-Each processing operation generates a detailed log file, saved in the `logs/` directory. The filename format is: `book_title_year_month_day_hour_minute_second.log`
-
-Log content includes:
-
-- The path and size of the processed file
-
-- A list of identified chapters
-
-- The start and end line numbers of each chapter
-
-- Warnings and error messages
-
-## Processing Report
-
-Each output folder will generate a `_processing report.txt` file, containing:
-
-- Processing time
-
-- Original file information
-
-- The number of identified chapters
-
-- Detailed information for each chapter
-
-## Examples
-
-### Example 1: Batch Processing All Files
-
-```bash
-python book_splitter.py
-
-```
-
-### Example 2: Processing a Single File
-
-```bash
-python book_splitter.py -f "my_novel.txt"
-
-```
-
-### Example 3: Using Preset Processing Methods for Online Novels
-
-```bash
-python book_splitter.py -p novel
-
-```
-
-### Example 4: Previewing Academic Paper Splitter
-
-```bash
-python book_splitter.py -p academic --dry-run
-
-```
-
-### Example 5: Specifying Input and Output Directories
-
-```bash
-python book_splitter.py -i ./mybooks -o ./splitter_results
-
-```
-
-## Notes
-
-1. Ensure the txt file is UTF-8 encoded.
-
-2. Do not use special characters in the filename.
-
-3. Processing large files (>100MB) may take a long time.
-
-4. It is recommended to preview the file using `--dry-run` before splitting.
-
-## Technical Support
-
-For any issues, please check the logs in the `logs/` directory, which contains detailed processing information and error records.
-
-
-
-# 使用说明
-
-将长篇文本文件（书籍）按章节分割成独立的 txt 文件。
-
-## 功能简介
-
-- 自动识别章节标题，将一本书分割成多个独立文件
-- 支持批量处理多个文件
-- 智能检测目录，避免重复分割
-- 自动检测文件格式问题并提示
-- 详细的日志记录，方便定位问题
-- 输出文件大小验证，确保分割正确
-
-## 目录结构
-
-```
-book2txt/
-├── input/          # 放置待处理的 txt 文件
-├── output/         # 分割后的章节文件输出到这里
-├── logs/           # 处理日志文件
-├── configs/        # 配置文件预设
-├── book_splitter.py    # 主程序
-└── config.py           # 配置管理模块
-```
-
-## 快速开始
-
-### 1. 准备文件
-
-将需要分割的 txt 文件放入 `input` 文件夹。
-
-### 2. 运行程序
-
-```bash
-python book_splitter.py
-```
-
-程序会自动处理 `input` 文件夹中的所有 txt 文件，分割后的章节放在 `output/文件名/` 目录下。
-
-### 3. 查看结果
-
-- 分割后的文件在 `output/文件名/` 目录中
-- 每个章节一个文件，格式：`001_章节标题.txt`
-- 详细的处理日志在 `logs/` 目录中
-
-## 命令行参数
-
-| 参数 | 说明 | 示例 |
-|------|------|------|
-| `-i, --input-dir` | 指定输入文件夹 | `python book_splitter.py -i ./books` |
-| `-o, --output-dir` | 指定输出文件夹 | `python book_splitter.py -o ./result` |
-| `-l, --log-dir` | 指定日志文件夹 | `python book_splitter.py -l ./logs` |
-| `-p, --preset` | 选择配置预设 | `python book_splitter.py -p novel` |
-| `--dry-run` | 预览模式，不实际写入文件 | `python book_splitter.py --dry-run` |
-| `-f, --file` | 只处理指定文件 | `python book_splitter.py -f book.txt` |
-| `--no-pause` | 处理完成后不等待按键 | `python book_splitter.py --no-pause` |
-
-## 配置预设
-
-不同的书籍格式需要不同的章节识别规则。提供 3 种预设：
-
-### default（默认配置）
-适用于一般中文书籍
-- 匹配：`第1章`、`第2节`、`1. 标题`
-- 特殊章节：`前言`、`序言`、`后记` 等
-
-```bash
-python book_splitter.py -p default
-```
-
-### novel（网络小说）
-适用于起点中文网、晋江文学城等格式
-- 匹配：`第1章`、`第2节`、`第3卷`、`卷1`、`章1`
-- 特殊章节：`前言`、`序章`、`楔子`、`后记`、`尾声`、`番外`
-
-```bash
-python book_splitter.py -p novel
-```
-
-### academic（学术论文）
-适用于学术论文、技术文档
-- 匹配：`1. Introduction`、`1.1 Method`、`Chapter 1`
-- 特殊章节：`Abstract`、`Introduction`、`Conclusion`、`References`
-- 中文数字：`一、二、三`
-
-```bash
-python book_splitter.py -p academic
-```
-
-## 支持的章节格式
-
-程序能识别以下常见的章节标题格式：
-
-```
-第1章 标题
-第2节 标题
-第3篇 标题
-1. 标题
-1.1 子标题
-Chapter 1
-Section 1
-前言
-序言
-后记
-```
-
-## 预览模式
-
-在实际分割前，先预览检测到的章节结构：
-
-```bash
+# 先预览，确认切分点没问题再真跑（推荐）
 python book_splitter.py --dry-run
 ```
 
-输出示例：
-```
-[预览模式] 预计生成 15 个文件:
-  • 001_前言.txt (约 1,234B, 原文件第1-50行)
-  • 002_第1章 标题.txt (约 5,678B, 原文件第51-200行)
-  • 003_第2章 标题.txt (约 4,567B, 原文件第201-350行)
-  ...
-```
+输出在 `output/书名/` 下，每章一个文件，命名格式 `001_章节标题.txt`。
 
-## 常见问题
+> **路径说明**：程序启动时会把工作目录切换到**脚本所在目录**。所以 `-i ./books` 这类相对路径是相对脚本位置解析的，不是相对你当前的终端目录。
 
-### 1. 格式异常提示
+---
 
-如果看到以下警告，说明文件格式有问题：
+## 四、命令行参数
 
-```
-⚠️ 警告：文件可能存在格式问题！检测到大量短行（82.4%的行少于25字符）。
-      这可能是因为文本中每一行都有硬回车。
-```
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `-i, --input-dir` | `input` | 输入文件夹 |
+| `-o, --output-dir` | `output` | 输出文件夹 |
+| `-l, --log-dir` | `logs` | 日志文件夹 |
+| `-p, --preset` | 无（用内置默认） | 预设配置，可选 `default` / `novel` / `academic` |
+| `-f, --file` | 无 | 只处理指定的单个文件（相对输入目录的路径） |
+| `--dry-run` | 关闭 | 预览模式，只检测并打印章节结构，不写文件 |
+| `--no-pause` | 关闭 | 处理结束后不等待按键（脚本/定时任务中用） |
 
-**原因**：文件中的段落被硬回车分成很多短行，每个段落不是一整行。
-
-**解决方法**：重新获取正确的 txt 文件格式，确保一个段落是一整行。
-
-### 2. 未识别到章节
-
-如果提示"未能识别到任何章节"，可能原因：
-
-- 文件编码不是 UTF-8（可用记事本另存为 UTF-8）
-- 章节标题格式不在支持的列表中
-- 文件是扫描版图片转的文字，没有正确换行
-
-### 3. 章节分割错误
-
-如果发现分割结果不对：
-
-- 检查是否选择了正确的配置预设（`-p` 参数）
-- 查看日志文件了解详细的识别过程
-- 使用 `--dry-run` 预览章节结构
-
-### 4. 输出文件太小或太大
-
-程序会自动检测异常：
-- 文件太小（<50B）：可能只有标题没有内容
-- 文件太大（>平均值3倍）：可能多个章节合并了
-
-如果发现这类警告，请检查章节识别是否正确。
-
-## 日志文件
-
-每次处理都会生成详细的日志文件，保存在 `logs/` 目录下，文件名格式：`书名_年月日_时分秒.log`
-
-日志内容包括：
-- 处理的文件路径和大小
-- 识别到的章节列表
-- 每个章节的起始和结束行号
-- 警告和错误信息
-
-## 处理报告
-
-每个输出文件夹中会生成 `_处理报告.txt`，包含：
-- 处理时间
-- 原文件信息
-- 识别的章节数量
-- 每个章节的详细信息
-
-## 示例
-
-### 示例 1：批量处理所有文件
+常用组合：
 
 ```bash
-python book_splitter.py
+python book_splitter.py -p novel                      # 网络小说
+python book_splitter.py -f "我的小说.txt"              # 只处理一本
+python book_splitter.py -i ./mybooks -o ./result      # 指定输入输出
+python book_splitter.py -p academic --dry-run         # 预览论文切分
+python book_splitter.py --no-pause                    # 无人值守
 ```
 
-### 示例 2：处理单个文件
+---
 
-```bash
-python book_splitter.py -f "我的小说.txt"
+## 五、三种预设配置
+
+不同来源的文本，章节标题写法差异很大。三套预设的区别在于**正则规则**和**格式异常判定阈值**：
+
+| 预设 | 适用 | 匹配规则（按优先级） | 元数据章节 |
+|------|------|---------------------|-----------|
+| `default` | 一般中文书籍 | `第X章/第X节/第X篇`、`数字.标题` | 前言、序言、引言、后记、结束语、结语、目录 |
+| `novel` | 起点、晋江等网络小说 | `第X章`、`第X节`、`第X卷`、`卷X`、`章X`、`数字.标题` | 前言、序章、楔子、后记、尾声、番外 |
+| `academic` | 论文、技术文档 | `1. English Title`、`1.1 层级`、`Chapter X`、`Section X`、`中文数字、` | Abstract、Introduction、Conclusion、References、Acknowledgments、Appendix |
+
+标记为「元数据章节」的标题（`is_meta: true`）会参与切分，但**不计入正文序号**，避免前言把第一章挤成第二章。
+
+### 格式异常检测阈值
+
+三套预设的告警阈值也不同，因为不同文体的正常行长差异很大：
+
+| 预设 | 短行阈值 | 短行占比阈值 | 最大连续短行 | 空行占比阈值 | 目录检测范围 |
+|------|---------|-------------|-------------|-------------|-------------|
+| `default` | 30 字符 | 0.7 | 3 | 0.5 | 前 100 行 |
+| `novel` | 25 字符 | 0.8 | 5 | 0.6 | 前 50 行 |
+| `academic` | 40 字符 | 0.6 | 2 | 0.4 | 前 30 行 |
+
+---
+
+## 六、处理流程
+
+```
+读取 txt
+  ↓
+① 目录检测     在前 N 行找独立成行的「目录」，定位其范围并在切分时跳过，
+               避免目录里的章节行被当成正文再切一次
+  ↓
+② 章节识别     逐行按正则匹配（按 priority 排序），命中即作为新章节起点
+  ↓
+③ 格式检查     统计短行占比 / 连续短行 / 空行占比，超过阈值则告警
+  ↓
+④ 写入文件     按 001_标题.txt 落盘，文件名做非法字符清理与长度截断
+  ↓
+⑤ 输出校验     比对总量差异、检查过小/过大章节，异常写入日志与报告
 ```
 
-### 示例 3：使用网络小说预设处理
+### 输出校验的判定标准
 
-```bash
-python book_splitter.py -p novel
+| 校验项 | 阈值 | 含义 |
+|--------|------|------|
+| 总量差异 | > 30% | 严重告警，可能切分错误（目录跳过与标题行增删本身会带来一定差异，故留 30% 余量） |
+| 过小章节 | < 50 B | 可能只有标题没有内容 |
+| 过大章节 | > 平均值 3 倍（且平均值 > 1000 B） | 可能多个章节被合并 |
+
+---
+
+## 七、输出产物
+
+```
+output/
+└── 书名/
+    ├── 001_前言.txt
+    ├── 002_第1章 标题.txt
+    ├── 003_第2章 标题.txt
+    └── _处理报告.txt          # 处理时间、原文件信息、章节数与明细
+
+logs/
+└── 书名_20260910_213000.log   # 逐章起止行号、告警与错误
 ```
 
-### 示例 4：预览学术论文分割
+每本书单独一个子目录，多次运行结果互不覆盖目录结构，但同名章节文件会被覆盖。
 
-```bash
-python book_splitter.py -p academic --dry-run
+---
+
+## 八、自定义配置
+
+预设就是普通的 YAML 文件，放在 `configs/` 下，文件名即 `-p` 的参数值。新增一本自定义规则的书，复制一份改正则即可：
+
+```yaml
+name: "我的自定义书"
+description: "说明这本数的章节格式"
+
+chapter_patterns:
+  - name: "第X章"
+    pattern: '^\s*第\s*\d+\s*章\s*'
+    priority: 1
+  - name: "特殊章节"
+    pattern: '^\s*(?:前言|后记)'
+    priority: 2
+    is_meta: true      # 不计入正文序号
+
+toc_detection:
+  enabled: true
+  max_lines: 100
+
+format_check:
+  short_line_threshold: 30
+  short_line_ratio: 0.7
+  max_consecutive_short: 3
+  empty_line_ratio: 0.5
+
+output:
+  filename_max_length: 50
+  add_title_prefix: true
+  preserve_empty_lines: false
 ```
 
-### 示例 5：指定输入输出目录
+配置加载时会与内置默认值合并，只写需要改的字段即可。正则会在加载阶段编译校验，写错了会直接报出是哪一条规则有问题，不会等到运行时才发现。
 
-```bash
-python book_splitter.py -i ./我的书籍 -o ./分割结果
-```
+---
 
-## 注意事项
+## 九、常见问题
 
-1. 确保 txt 文件是 UTF-8 编码
-2. 文件名不要有特殊字符
-3. 大文件（>100MB）处理可能需要较长时间
-4. 分割前建议先用 `--dry-run` 预览
+**Q：提示「文件可能存在格式问题，检测到大量短行」？**
 
-## 技术支持
+说明文本里每个段落被硬回车拆成了很多短行（扫描版 PDF 转文本、网页直接复制经常这样）。此时章节识别的准确率会明显下降。解决办法是回到源头重新导出，确保**一个段落是一整行**。工具只告警，不会替你猜测合并。
 
-遇到问题请查看日志文件 `logs/` 目录下的相关日志，包含详细的处理信息和错误记录。
+**Q：提示「未能识别到任何章节」？**
+
+按可能性排序：
+
+1. 文件不是 UTF-8 编码（用记事本/编辑器另存为 UTF-8）
+2. 章节标题写法不在当前预设的规则里——换 `-p` 试试，或用 `--dry-run` 看看匹配到什么
+3. 文本本身没有规范的换行（扫描件转文字常见）
+
+**Q：切分位置不对？**
+
+- 确认 `-p` 选对了预设
+- 用 `--dry-run` 先预览，别直接切
+- 查看 `logs/` 里的日志，里面有每一章的起止行号
+
+**Q：出现「文件过小/过大」的警告？**
+
+这是校验环节在提示你可能漏切或合并了章节。先看报告里具体是哪几章，再回到原文件核对那一处的标题写法。
+
+**Q：能处理多大的文件？**
+
+没有硬性限制，逐行读取，内存占用与文件大小无关。但超过 100 MB 的文本，切分与写盘会明显变慢。
+
+---
+
+## 十、已知限制
+
+如实列出，避免误用：
+
+- **只处理 UTF-8 纯文本**，不读 docx / pdf / epub，需要先转换
+- **不会修复格式问题**，只检测并告警；段落被硬回车打断时，切分质量会下降
+- **依赖章节标题的规范性**。全文没有可识别标题的书（如某些随笔集），本工具不适用
+- 文件名会做非法字符清理与长度截断（默认 50 字符），超长标题会被截断
+- 同名章节文件会覆盖，重复运行前请注意备份
+
+---
+
+## 十一、许可证
+
+[MIT License](./LICENSE)
